@@ -1168,5 +1168,346 @@ document.getElementById("stop")
 })();
 </script>
 
+<script>
+(() => {
+
+    const previousExecute = window.executeCommand;
+    const panel = document.getElementById("panel");
+    const commandBox = document.getElementById("command");
+
+    let wakeRecognition = null;
+
+    function readStorage(key) {
+        try {
+            return JSON.parse(
+                localStorage.getItem(key) || "[]"
+            );
+        } catch {
+            return [];
+        }
+    }
+
+    const services = {
+        "youtube": "https://www.youtube.com/",
+        "google": "https://www.google.com/",
+        "gmail": "https://mail.google.com/",
+        "maps": "https://maps.google.com/",
+        "calendar": "https://calendar.google.com/",
+        "wikipedia": "https://www.wikipedia.org/"
+    };
+
+    function dailyBriefing() {
+
+        const now = new Date();
+
+        const tasks = readStorage("jarvis_tasks");
+
+        const pending = tasks.filter(
+            task => !task.done
+        ).length;
+
+        const reminders = readStorage(
+            "jarvis_reminders"
+        ).length;
+
+        const greeting =
+            now.getHours() < 12
+                ? "Good morning."
+                : now.getHours() < 17
+                    ? "Good afternoon."
+                    : "Good evening.";
+
+        const briefing =
+            greeting +
+            " Today is " +
+            now.toLocaleDateString("en-IN", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            }) +
+            ". The time is " +
+            now.toLocaleTimeString() +
+            ". You have " + pending +
+            " pending missions and " +
+            reminders + " scheduled reminders.";
+
+        window.openPanel("briefing");
+
+        panel.textContent =
+            "DAILY INTELLIGENCE BRIEFING\n\n" +
+            briefing +
+            "\n\nNetwork: " +
+            (navigator.onLine ? "Online" : "Offline");
+
+        respond(briefing);
+    }
+
+    window.executeCommand = function() {
+
+        const original = commandBox.value.trim();
+
+        if (!original) return;
+
+        const command = original
+            .toLowerCase()
+            .replace(/^hey jarvis[,\s]*/, "")
+            .trim();
+
+        const panels = {
+            "show analytics": "analytics",
+            "system status": "analytics",
+            "show memory": "memory",
+            "open memory": "memory",
+            "open missions": "mission",
+            "mission control": "mission",
+            "guardian mode": "guardian"
+        };
+
+        if (panels[command]) {
+
+            commands++;
+            commandBox.value = "";
+
+            window.openPanel(panels[command]);
+
+            respond("Requested panel opened.");
+            return;
+        }
+
+        if (
+            command === "daily briefing" ||
+            command === "brief me" ||
+            command === "good morning"
+        ) {
+
+            commands++;
+            commandBox.value = "";
+
+            dailyBriefing();
+            return;
+        }
+
+        if (command.startsWith("open ")) {
+
+            const service = command.slice(5).trim();
+
+            if (
+                Object.prototype.hasOwnProperty.call(
+                    services, service
+                )
+            ) {
+
+                commands++;
+                commandBox.value = "";
+
+                window.openPanel("launcher");
+                panel.replaceChildren();
+
+                const heading =
+                    document.createElement("h3");
+
+                heading.textContent =
+                    "APPLICATION LAUNCHER";
+
+                const link =
+                    document.createElement("a");
+
+                link.href = services[service];
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = "OPEN " +
+                    service.toUpperCase();
+
+                link.style.cssText =
+                    "display:block;padding:15px;" +
+                    "color:#51deff;" +
+                    "border:1px solid #51deff;" +
+                    "border-radius:8px;";
+
+                panel.append(heading, link);
+
+                respond(
+                    service +
+                    " is ready. Tap the link to open it."
+                );
+
+                return;
+            }
+        }
+
+        if (
+            command === "help" ||
+            command === "show commands"
+        ) {
+
+            commands++;
+            commandBox.value = "";
+
+            window.openPanel("help");
+
+            panel.textContent =
+                "AVAILABLE COMMANDS\n\n" +
+                "Daily briefing\n" +
+                "Show analytics\n" +
+                "Show memory\n" +
+                "Open missions\n" +
+                "Guardian mode\n" +
+                "Open YouTube\n" +
+                "Open Google\n" +
+                "Open Gmail\n" +
+                "Open Maps\n" +
+                "Remember something\n" +
+                "Ask any AI question";
+
+            respond("Command directory opened.");
+            return;
+        }
+
+        if (/^hey jarvis\b/i.test(original)) {
+            commandBox.value = original
+                .replace(/^hey jarvis[,\s]*/i, "")
+                .trim();
+        }
+
+        previousExecute();
+    };
+
+    document.getElementById("send").onclick =
+        window.executeCommand;
+
+    const controls = document.createElement("div");
+
+    controls.style.cssText =
+        "display:flex;gap:10px;margin:15px 0;";
+
+    const briefingButton =
+        document.createElement("button");
+
+    briefingButton.textContent = "DAILY BRIEFING";
+    briefingButton.style.flex = "1";
+    briefingButton.onclick = dailyBriefing;
+
+    const wakeButton =
+        document.createElement("button");
+
+    wakeButton.textContent = "WAKE WORD";
+    wakeButton.style.flex = "1";
+
+    controls.append(briefingButton, wakeButton);
+
+    document.getElementById("stop").before(controls);
+
+    wakeButton.onclick = () => {
+
+        if (wakeRecognition) {
+            wakeRecognition.abort();
+            return;
+        }
+
+        const SpeechRecognition =
+            window.SpeechRecognition ||
+            window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            respond("Wake word recognition is unavailable.");
+            return;
+        }
+
+        if (recognition) recognition.abort();
+
+        window.speechSynthesis?.cancel();
+
+        wakeRecognition = new SpeechRecognition();
+
+        wakeRecognition.lang = "en-IN";
+        wakeRecognition.continuous = false;
+        wakeRecognition.interimResults = false;
+
+        let detected = "";
+
+        wakeRecognition.onstart = () => {
+
+            setStatus("WAKE WORD LISTENING");
+
+            document.getElementById("mic").disabled = true;
+
+            document.getElementById("response")
+                .textContent =
+                "Say: Hey Jarvis, followed by your command.";
+
+            wakeButton.textContent = "STOP LISTENING";
+        };
+
+        wakeRecognition.onresult = event => {
+
+            detected =
+                event.results[0][0].transcript.trim();
+        };
+
+        wakeRecognition.onerror = () => {
+
+            detected = "";
+
+            document.getElementById("response")
+                .textContent =
+                "Wake word listening ended or unavailable.";
+        };
+
+        wakeRecognition.onend = () => {
+
+            wakeRecognition = null;
+
+            document.getElementById("mic").disabled = false;
+
+            wakeButton.textContent = "WAKE WORD";
+
+            setStatus("STANDBY");
+
+            if (/^hey jarvis\b/i.test(detected)) {
+
+                commandBox.value = detected
+                    .replace(/^hey jarvis[,\s]*/i, "")
+                    .trim();
+
+                if (commandBox.value) {
+                    window.executeCommand();
+                } else {
+                    respond("Ready for your command.");
+                }
+
+            } else if (detected) {
+
+                respond("Wake word not detected.");
+            }
+        };
+
+        try {
+            wakeRecognition.start();
+        } catch {
+            wakeRecognition = null;
+            setStatus("STANDBY");
+            respond("Unable to activate wake word mode.");
+        }
+    };
+
+    document.getElementById("stop")
+        .addEventListener("click", () => {
+            if (wakeRecognition) {
+                wakeRecognition.abort();
+            }
+        });
+
+    document.addEventListener(
+        "visibilitychange",
+        () => {
+            if (document.hidden && wakeRecognition) {
+                wakeRecognition.abort();
+            }
+        }
+    );
+
+})();
+</script>
 </body>
 </html>
