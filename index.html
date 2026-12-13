@@ -1,0 +1,677 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#020910">
+<title>JARVIS X Ultimate Fusion</title>
+
+<style>
+:root {
+    --cyan: #51deff;
+    --light: #c7f7ff;
+    --muted: #6296ad;
+    --panel: #081c29;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    background: radial-gradient(
+        ellipse at center,
+        #092333,
+        #020910 65%
+    );
+    color: var(--light);
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+.app {
+    max-width: 480px;
+    margin: auto;
+    padding: 24px 15px;
+}
+
+h1 {
+    margin: 10px 0;
+    font-size: 30px;
+    letter-spacing: 8px;
+    text-shadow: 0 0 20px var(--cyan);
+}
+
+.subtitle {
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--muted);
+}
+
+.status {
+    display: flex;
+    justify-content: space-between;
+    margin: 24px 0 10px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--cyan);
+}
+
+.reactor {
+    width: min(320px, 90vw);
+    aspect-ratio: 1;
+    position: relative;
+    margin: 20px auto;
+    display: grid;
+    place-items: center;
+}
+
+.ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid var(--cyan);
+    box-shadow: 0 0 10px #00c8ff33;
+}
+
+.r1 {
+    inset: 0;
+    border: 2px dashed #51deff88;
+    animation: rotate 25s linear infinite;
+}
+
+.r2 {
+    inset: 12px;
+    border: 5px dotted #51deffaa;
+    animation: reverse 18s linear infinite;
+}
+
+.r3 {
+    inset: 29px;
+    border: 3px solid transparent;
+    border-top-color: var(--cyan);
+    border-bottom-color: var(--cyan);
+    animation: rotate 7s linear infinite;
+}
+
+.r4 {
+    inset: 43px;
+    border: 2px dashed var(--cyan);
+    animation: reverse 12s linear infinite;
+}
+
+.r5 {
+    inset: 59px;
+    border: 1px solid #6ce7ff;
+}
+
+.orbit {
+    position: absolute;
+    width: 62%;
+    height: 25%;
+    border: 1px solid #7aeaff88;
+    border-radius: 50%;
+}
+
+.o1 { transform: rotate(0deg); }
+.o2 { transform: rotate(30deg); }
+.o3 { transform: rotate(60deg); }
+.o4 { transform: rotate(90deg); }
+.o5 { transform: rotate(120deg); }
+.o6 { transform: rotate(150deg); }
+
+.core {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 2px solid #bdfaff;
+    background: radial-gradient(
+        circle,
+        #176985,
+        #042333
+    );
+    box-shadow:
+        0 0 25px var(--cyan),
+        0 0 70px #00bbff66,
+        inset 0 0 20px #00bbff88;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    font-weight: bold;
+    animation: pulse 3s ease-in-out infinite;
+    z-index: 2;
+}
+
+.tag {
+    position: absolute;
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    background: #020910dd;
+    padding: 5px;
+    z-index: 3;
+}
+
+.t1 { top: 15%; left: 0; }
+.t2 { top: 15%; right: 0; }
+.t3 { bottom: 15%; left: 0; }
+.t4 { bottom: 15%; right: 0; }
+
+@keyframes rotate {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes reverse {
+    to { transform: rotate(-360deg); }
+}
+
+@keyframes pulse {
+    50% {
+        box-shadow:
+            0 0 40px var(--cyan),
+            0 0 90px #00bbff88;
+    }
+}
+
+@keyframes wave {
+    0%, 100% { transform: scaleY(.3); }
+    50% { transform: scaleY(1); }
+}
+
+#response {
+    min-height: 55px;
+    padding: 12px;
+    line-height: 1.6;
+    font-size: 15px;
+}
+
+.waveform {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 12px 0;
+}
+
+.bar {
+    width: 3px;
+    height: 28px;
+    background: var(--cyan);
+    border-radius: 5px;
+    box-shadow: 0 0 6px var(--cyan);
+    transform: scaleY(.3);
+}
+
+.active .bar {
+    animation: wave .8s ease-in-out infinite;
+}
+
+.command-box {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0;
+}
+
+input, button {
+    font: inherit;
+    color: var(--light);
+    background: var(--panel);
+    border: 1px solid #256078;
+    border-radius: 9px;
+    padding: 12px;
+}
+
+input {
+    min-width: 0;
+    flex: 1;
+    outline: none;
+}
+
+button {
+    cursor: pointer;
+    transition: .2s;
+}
+
+button:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 0 15px #00c8ff44;
+}
+
+.voice-button {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    font-size: 26px;
+    box-shadow: 0 0 20px #00c8ff44;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin: 22px 0;
+}
+
+.dashboard button {
+    min-height: 75px;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.symbol {
+    display: block;
+    font-size: 24px;
+    color: var(--cyan);
+    margin-bottom: 8px;
+}
+
+#panel {
+    padding: 15px;
+    background: #081c29;
+    border: 1px solid #24536a;
+    border-radius: 10px;
+    line-height: 1.7;
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#stop {
+    width: 100%;
+    margin-top: 15px;
+    color: #ff7474;
+    border-color: #803d46;
+    background: #200d17;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+footer {
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: 2px;
+    margin-top: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+    }
+}
+</style>
+<link rel="manifest" href="manifest.json">
+</head>
+
+<body>
+
+<div class="app">
+
+<header>
+    <h1>J.A.R.V.I.S.</h1>
+    <div class="subtitle">
+        ULTIMATE INTELLIGENCE
+    </div>
+</header>
+
+<div class="status">
+    <span id="status">● STANDBY</span>
+    <span id="clock"></span>
+</div>
+
+<div class="reactor">
+    <div class="ring r1"></div>
+    <div class="ring r2"></div>
+    <div class="ring r3"></div>
+    <div class="ring r4"></div>
+    <div class="ring r5"></div>
+
+    <div class="orbit o1"></div>
+    <div class="orbit o2"></div>
+    <div class="orbit o3"></div>
+    <div class="orbit o4"></div>
+    <div class="orbit o5"></div>
+    <div class="orbit o6"></div>
+
+    <span class="tag t1">NEURAL LINK</span>
+    <span class="tag t2">GUARDIAN</span>
+    <span class="tag t3">ANALYTICS</span>
+    <span class="tag t4">MEMORY</span>
+
+    <div class="core">JX</div>
+</div>
+
+<div id="response" aria-live="polite">
+    Interface initialized.
+    Awaiting your command.
+</div>
+
+<div class="waveform" id="waveform"></div>
+
+<button class="voice-button" id="mic"
+        aria-label="Activate microphone">
+    🎙
+</button>
+
+<div class="command-box">
+    <input id="command"
+           aria-label="Command"
+           placeholder="Command JARVIS..."
+           autocomplete="off">
+
+    <button id="send">SEND</button>
+</div>
+
+<div class="dashboard">
+
+    <button onclick="openPanel('analytics')">
+        <span class="symbol">▥</span>
+        ANALYTICS
+    </button>
+
+    <button onclick="openPanel('memory')">
+        <span class="symbol">◎</span>
+        MEMORY
+    </button>
+
+    <button onclick="openPanel('mission')">
+        <span class="symbol">◇</span>
+        MISSIONS
+    </button>
+
+    <button onclick="openPanel('guardian')">
+        <span class="symbol">⬡</span>
+        GUARDIAN
+    </button>
+
+    <button onclick="openPanel('music')">
+        <span class="symbol">♫</span>
+        MUSIC
+    </button>
+
+    <button onclick="openPanel('settings')">
+        <span class="symbol">⚙</span>
+        SETTINGS
+    </button>
+
+</div>
+
+<div id="panel" aria-live="polite">
+    ULTIMATE FUSION // INTERFACE READY
+</div>
+
+<button id="stop">
+    ⏻ EMERGENCY STOP
+</button>
+
+<footer>
+    JARVIS X • ULTIMATE FUSION • ANDROID
+</footer>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let recognition = null;
+let commands = 0;
+let voiceEnabled = true;
+
+for (let i = 0; i < 31; i++) {
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    bar.style.animationDelay = `${i * 0.045}s`;
+    bar.style.height =
+        `${8 + 24 * Math.sin(i * Math.PI / 30)}px`;
+    $("waveform").appendChild(bar);
+}
+
+function updateClock() {
+    $("clock").textContent =
+        new Date().toLocaleTimeString();
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+function setStatus(status) {
+    $("status").textContent = "● " + status;
+
+    $("waveform").classList.toggle(
+        "active",
+        status !== "STANDBY"
+    );
+}
+
+function respond(message) {
+    $("response").textContent = message;
+
+    if (voiceEnabled && "speechSynthesis" in window) {
+        speechSynthesis.cancel();
+
+        const speech =
+            new SpeechSynthesisUtterance(message);
+
+        speech.lang = "en-IN";
+        speech.rate = 0.95;
+
+        speech.onstart = () => setStatus("SPEAKING");
+        speech.onend = () => setStatus("STANDBY");
+        speech.onerror = () => setStatus("STANDBY");
+
+        speechSynthesis.speak(speech);
+    } else {
+        setStatus("STANDBY");
+    }
+}
+
+function executeCommand() {
+    const original = $("command").value.trim();
+
+    if (!original) return;
+
+    const command = original.toLowerCase();
+
+    commands++;
+    $("command").value = "";
+
+    if (command.startsWith("remember ")) {
+        try {
+            const notes = JSON.parse(
+                localStorage.getItem("jarvis_notes") || "[]"
+            );
+
+            notes.push(original.slice(9));
+
+            localStorage.setItem(
+                "jarvis_notes",
+                JSON.stringify(notes)
+            );
+
+            respond("Memory saved.");
+        } catch {
+            respond("Local memory is unavailable.");
+        }
+
+    } else if (/\btime\b/.test(command)) {
+
+        respond(
+            "The time is " +
+            new Date().toLocaleTimeString()
+        );
+
+    } else if (/\bdate\b/.test(command)) {
+
+        respond(
+            "Today is " +
+            new Date().toLocaleDateString()
+        );
+
+    } else if (command === "hello" ||
+               command === "hello jarvis") {
+
+        respond("Hello. Systems standing by.");
+
+    } else {
+
+        window.askAI(original);
+        
+    }
+}
+
+$("send").onclick = executeCommand;
+
+$("command").addEventListener("keydown", event => {
+    if (event.key === "Enter") executeCommand();
+});
+
+$("mic").onclick = () => {
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        respond(
+            "Voice recognition is unavailable in this browser."
+        );
+        return;
+    }
+
+    if (recognition) {
+        recognition.abort();
+        return;
+    }
+
+    recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+
+    recognition.onstart = () =>
+        setStatus("LISTENING");
+
+    recognition.onresult = event => {
+        $("command").value =
+            event.results[0][0].transcript;
+
+        executeCommand();
+    };
+
+    recognition.onerror = () => {
+        $("response").textContent =
+            "Microphone or recognition unavailable.";
+
+        setStatus("STANDBY");
+    };
+
+    recognition.onend = () => {
+        recognition = null;
+
+        if (!window.speechSynthesis?.speaking) {
+            setStatus("STANDBY");
+        }
+    };
+
+    try {
+        recognition.start();
+    } catch {
+        recognition = null;
+        setStatus("STANDBY");
+    }
+};
+
+async function openPanel(name) {
+    const panel = $("panel");
+
+    if (name === "analytics") {
+        let battery = "Unavailable";
+
+        if (navigator.getBattery) {
+            try {
+                const info =
+                    await navigator.getBattery();
+
+                battery =
+                    Math.round(info.level * 100) + "%";
+            } catch {}
+        }
+
+        panel.textContent =
+            "SYSTEM ANALYTICS\n\n" +
+            "Battery: " + battery + "\n" +
+            "Commands this session: " + commands + "\n" +
+            "Network: " +
+            (navigator.onLine ? "Online" : "Offline");
+
+    } else if (name === "memory") {
+        try {
+            const notes = JSON.parse(
+                localStorage.getItem("jarvis_notes") || "[]"
+            );
+
+            panel.textContent =
+                "MEMORY BANK\n\n" +
+                (notes.join("\n") || "No saved memories.") +
+                "\n\nUse: Remember my next task";
+        } catch {
+            panel.textContent = "Memory unavailable.";
+        }
+
+    } else if (name === "guardian") {
+
+        panel.textContent =
+            "GUARDIAN MODE\n\n" +
+            "Notes are stored in this browser.\n" +
+            "Microphone requires permission.\n" +
+            "No unrestricted device commands.\n" +
+            "Owner authentication: not connected.";
+
+    } else if (name === "mission") {
+
+        panel.textContent =
+            "MISSION CONTROL\n\n" +
+            "Advanced task planning pending AI integration.";
+
+    } else if (name === "music") {
+
+        panel.textContent =
+            "MUSIC ENGINE\n\n" +
+            "Audio playback module not connected yet.";
+
+    } else if (name === "settings") {
+
+        voiceEnabled = !voiceEnabled;
+
+        if (!voiceEnabled) {
+            window.speechSynthesis?.cancel();
+            setStatus("STANDBY");
+        }
+
+        panel.textContent =
+            "SETTINGS\n\nVoice output: " +
+            (voiceEnabled ? "Enabled" : "Disabled") +
+            "\nTap Settings again to toggle.";
+    }
+}
+
+$("stop").onclick = () => {
+    if (recognition) recognition.abort();
+
+    window.speechSynthesis?.cancel();
+
+    setStatus("STANDBY");
+
+    $("response").textContent =
+        "Voice activities stopped.";
+};
+</script>
+<script src="app.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js")
+        .then(() => console.log("JARVIS offline interface ready"))
+        .catch(console.error);
+}
+</script>
+</body>
+</html>

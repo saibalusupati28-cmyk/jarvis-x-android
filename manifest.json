@@ -1,0 +1,24 @@
+{
+    "id": "./",
+    "name": "JARVIS X Ultimate Fusion",
+    "short_name": "JARVIS X",
+    "description": "Personal Intelligence System",
+    "start_url": "./index.html",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#020910",
+    "theme_color": "#020910",
+    "icons": [
+        {
+            "src": "icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}
