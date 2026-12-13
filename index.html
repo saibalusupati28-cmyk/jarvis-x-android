@@ -2182,5 +2182,290 @@ Camera access requires your permission.
 
 })();
 </script>
+
+<script>
+(() => {
+
+    const previousPanel = window.openPanel;
+    const panel = document.getElementById("panel");
+
+    let scanID = 0;
+
+    async function checkPermission(name) {
+
+        try {
+
+            if (!navigator.permissions) {
+                return "Unavailable";
+            }
+
+            const permission =
+                await navigator.permissions.query({
+                    name: name
+                });
+
+            return permission.state.toUpperCase();
+
+        } catch {
+            return "Not supported";
+        }
+    }
+
+    function checkStorage() {
+
+        try {
+
+            localStorage.setItem(
+                "jarvis_guardian_test", "1"
+            );
+
+            localStorage.removeItem(
+                "jarvis_guardian_test"
+            );
+
+            return "AVAILABLE";
+
+        } catch {
+            return "UNAVAILABLE";
+        }
+    }
+
+    function createButton(text, action) {
+
+        const button =
+            document.createElement("button");
+
+        button.textContent = text;
+
+        button.style.cssText =
+            "width:100%;margin-top:10px;";
+
+        button.onclick = action;
+
+        panel.appendChild(button);
+    }
+
+    async function showGuardian() {
+
+        const currentScan = ++scanID;
+
+        panel.replaceChildren();
+
+        const heading =
+            document.createElement("h3");
+
+        heading.textContent =
+            "GUARDIAN MODE 2.0";
+
+        heading.style.color = "#51deff";
+
+        const report =
+            document.createElement("pre");
+
+        report.style.cssText =
+            "white-space:pre-wrap;" +
+            "overflow-wrap:anywhere;" +
+            "text-align:left;" +
+            "font-size:12px;line-height:1.9;";
+
+        report.textContent =
+            "Running security diagnostics...";
+
+        panel.append(heading, report);
+
+        createButton(
+            "REFRESH SECURITY SCAN",
+            showGuardian
+        );
+
+        createButton(
+            "DISABLE AI MEMORY ACCESS",
+            () => {
+
+                const memory =
+                    document.getElementById(
+                        "personal-memory"
+                    );
+
+                if (memory) {
+
+                    memory.checked = false;
+
+                    memory.dispatchEvent(
+                        new Event("change")
+                    );
+
+                } else {
+
+                    localStorage.setItem(
+                        "jarvis_personalization",
+                        "false"
+                    );
+                }
+
+                showGuardian();
+            }
+        );
+
+        createButton(
+            "RESET AI CONVERSATION",
+            () => {
+
+                document.getElementById(
+                    "reset-neural"
+                )?.click();
+
+                showGuardian();
+            }
+        );
+
+        createButton(
+            "STOP ACTIVE OPERATIONS",
+            () => {
+
+                document.getElementById(
+                    "stop"
+                ).click();
+
+                showGuardian();
+            }
+        );
+
+        createButton(
+            "PRIVACY GUIDANCE",
+            () => {
+
+                report.textContent =
+
+                    "PRIVACY GUIDANCE\n\n" +
+
+                    "1. Use trusted HTTPS connections.\n" +
+
+                    "2. Never store passwords in memory.\n" +
+
+                    "3. Allow camera and microphone " +
+                    "only when needed.\n" +
+
+                    "4. Review browser site permissions.\n" +
+
+                    "5. Verify important AI answers.\n" +
+
+                    "6. Keep Android and Chrome updated.\n" +
+
+                    "7. Use your device screen lock " +
+                    "to protect access.";
+            }
+        );
+
+        const [camera, microphone] =
+            await Promise.all([
+                checkPermission("camera"),
+                checkPermission("microphone")
+            ]);
+
+        if (
+            currentScan !== scanID ||
+            !report.isConnected
+        ) return;
+
+        const memory =
+            document.getElementById(
+                "personal-memory"
+            )?.checked === true;
+
+        const secure = window.isSecureContext;
+
+        const recommendations = [];
+
+        if (!secure) {
+
+            recommendations.push(
+                "Use a secure HTTPS connection."
+            );
+        }
+
+        if (camera === "GRANTED") {
+
+            recommendations.push(
+                "Review camera permission when finished."
+            );
+        }
+
+        if (microphone === "GRANTED") {
+
+            recommendations.push(
+                "Review microphone permission when finished."
+            );
+        }
+
+        if (memory) {
+
+            recommendations.push(
+                "AI personalization is enabled."
+            );
+        }
+
+        if (!recommendations.length) {
+
+            recommendations.push(
+                "No warnings from the available checks."
+            );
+        }
+
+        report.textContent =
+
+            "SECURITY DIAGNOSTICS\n\n" +
+
+            "Secure context: " +
+            (secure ? "YES" : "NO") + "\n" +
+
+            "Camera permission: " +
+            camera + "\n" +
+
+            "Microphone permission: " +
+            microphone + "\n" +
+
+            "Local storage: " +
+            checkStorage() + "\n" +
+
+            "AI memory access: " +
+            (memory ? "ENABLED" : "DISABLED") + "\n" +
+
+            "Network: " +
+            (navigator.onLine
+                ? "ONLINE"
+                : "OFFLINE") + "\n" +
+
+            "Service worker: " +
+            (navigator.serviceWorker?.controller
+                ? "CONTROLLING APP"
+                : "NOT CONTROLLING APP") + "\n" +
+
+            "Owner authentication: NOT IMPLEMENTED\n\n" +
+
+            "RECOMMENDATIONS\n\n" +
+
+            recommendations.join("\n");
+    }
+
+    window.openPanel = function(name) {
+
+        scanID++;
+
+        if (name === "guardian") {
+
+            showGuardian();
+
+        } else if (
+            typeof previousPanel === "function"
+        ) {
+
+            previousPanel(name);
+        }
+    };
+
+})();
+</script>
+
 </body>
 </html>
