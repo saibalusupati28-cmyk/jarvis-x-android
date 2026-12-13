@@ -1509,5 +1509,340 @@ document.getElementById("stop")
 
 })();
 </script>
+
+<script>
+(() => {
+
+    let stream = null;
+    let facing = "environment";
+    let cameraRequest = 0;
+
+    const section = document.createElement("section");
+
+    section.style.cssText =
+        "background:#081c29;" +
+        "border:1px solid #256078;" +
+        "border-radius:12px;" +
+        "padding:15px;margin:15px 0;";
+
+    section.innerHTML = `
+        <h3 style="color:#51deff">
+            VISUAL INTELLIGENCE CENTER
+        </h3>
+
+        <p id="vision-status">
+            CAMERA OFFLINE
+        </p>
+
+        <video id="vision-camera"
+            autoplay muted playsinline hidden
+            style="width:100%;border-radius:10px;
+            border:1px solid #51deff;">
+        </video>
+
+        <canvas id="vision-canvas" hidden></canvas>
+
+        <div style="display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:8px;margin-top:12px;">
+
+            <button id="vision-start">
+                START CAMERA
+            </button>
+
+            <button id="vision-switch">
+                SWITCH CAMERA
+            </button>
+
+            <button id="vision-photo">
+                CAPTURE PHOTO
+            </button>
+
+            <button id="vision-qr">
+                SCAN QR
+            </button>
+
+        </div>
+
+        <button id="vision-stop"
+            style="width:100%;margin-top:10px;
+            color:#ff7474;">
+            STOP CAMERA
+        </button>
+
+        <pre id="vision-report"
+            style="white-space:pre-wrap;
+            overflow-wrap:anywhere;
+            font-size:12px;">
+Camera access requires your permission.
+        </pre>
+    `;
+
+    document.getElementById("stop").before(section);
+
+    const video =
+        document.getElementById("vision-camera");
+
+    const canvas =
+        document.getElementById("vision-canvas");
+
+    const status =
+        document.getElementById("vision-status");
+
+    const report =
+        document.getElementById("vision-report");
+
+    function stopCamera() {
+
+        cameraRequest++;
+
+        if (stream) {
+            stream.getTracks().forEach(
+                track => track.stop()
+            );
+        }
+
+        stream = null;
+
+        video.srcObject = null;
+        video.hidden = true;
+
+        canvas.width = 0;
+        canvas.height = 0;
+
+        status.textContent = "CAMERA OFFLINE";
+        status.style.color = "#6296ad";
+
+        report.textContent =
+            "Camera disconnected.";
+    }
+
+    async function startCamera() {
+
+        stopCamera();
+
+        const request = cameraRequest;
+
+        if (!navigator.mediaDevices?.getUserMedia) {
+
+            report.textContent =
+                "Camera access is unavailable.";
+
+            return;
+        }
+
+        status.textContent =
+            "REQUESTING CAMERA PERMISSION";
+
+        try {
+
+            const newStream =
+                await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: {
+                            ideal: facing
+                        },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: false
+                });
+
+            if (
+                request !== cameraRequest ||
+                document.hidden
+            ) {
+
+                newStream.getTracks().forEach(
+                    track => track.stop()
+                );
+
+                return;
+            }
+
+            stream = newStream;
+
+            video.srcObject = stream;
+            video.hidden = false;
+
+            await video.play();
+
+            if (request !== cameraRequest) return;
+
+            status.textContent =
+                "VISUAL SYSTEM ONLINE";
+
+            status.style.color = "#51deff";
+
+            const settings =
+                stream.getVideoTracks()[0].getSettings();
+
+            report.textContent =
+
+                "VISUAL ANALYTICS\n\n" +
+
+                "Resolution: " +
+                (settings.width || video.videoWidth) +
+                " x " +
+                (settings.height || video.videoHeight) +
+
+                "\nFrame rate: " +
+                (settings.frameRate || "Unknown") +
+
+                "\nCamera: " +
+                (settings.facingMode || "Default") +
+
+                "\nAudio recording: Disabled" +
+
+                "\nAutomatic uploads: Disabled";
+
+        } catch (error) {
+
+            if (request !== cameraRequest) return;
+
+            stopCamera();
+
+            report.textContent =
+                "Camera unavailable: " + error.message;
+        }
+    }
+
+    function captureFrame() {
+
+        if (!stream || !video.videoWidth) {
+
+            report.textContent =
+                "Start the camera first.";
+
+            return false;
+        }
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        const context = canvas.getContext("2d");
+
+        context.drawImage(
+            video,
+            0,
+            0,
+            canvas.width,
+            canvas.height
+        );
+
+        return true;
+    }
+
+    function capturePhoto() {
+
+        if (!captureFrame()) return;
+
+        const link = document.createElement("a");
+
+        link.download =
+            "JARVIS-CAPTURE-" + Date.now() + ".png";
+
+        link.href = canvas.toDataURL("image/png");
+
+        document.body.appendChild(link);
+
+        link.click();
+        link.remove();
+
+        canvas.width = 0;
+        canvas.height = 0;
+
+        report.textContent =
+            "Photo download requested.";
+    }
+
+    async function scanQR() {
+
+        if (!("BarcodeDetector" in window)) {
+
+            report.textContent =
+                "QR scanning is not supported " +
+                "by this browser.";
+
+            return;
+        }
+
+        if (!captureFrame()) return;
+
+        const request = cameraRequest;
+
+        try {
+
+            const detector =
+                new BarcodeDetector({
+                    formats: ["qr_code"]
+                });
+
+            const results =
+                await detector.detect(canvas);
+
+            if (request !== cameraRequest) return;
+
+            report.textContent = results.length
+
+                ? "QR CODE DETECTED\n\n" +
+                  results[0].rawValue +
+                  "\n\nLinks are not opened automatically."
+
+                : "No QR code detected. Try again.";
+
+        } catch (error) {
+
+            if (request !== cameraRequest) return;
+
+            report.textContent =
+                "QR scanner error: " + error.message;
+
+        } finally {
+
+            canvas.width = 0;
+            canvas.height = 0;
+        }
+    }
+
+    document.getElementById("vision-start")
+        .onclick = startCamera;
+
+    document.getElementById("vision-switch")
+        .onclick = () => {
+
+            facing = facing === "environment"
+                ? "user"
+                : "environment";
+
+            startCamera();
+        };
+
+    document.getElementById("vision-photo")
+        .onclick = capturePhoto;
+
+    document.getElementById("vision-qr")
+        .onclick = scanQR;
+
+    document.getElementById("vision-stop")
+        .onclick = stopCamera;
+
+    document.getElementById("stop")
+        .addEventListener("click", stopCamera);
+
+    document.addEventListener(
+        "visibilitychange",
+        () => {
+            if (document.hidden) stopCamera();
+        }
+    );
+
+    window.addEventListener(
+        "pagehide",
+        stopCamera
+    );
+
+})();
+</script>
 </body>
 </html>
