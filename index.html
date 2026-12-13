@@ -772,5 +772,401 @@ document.getElementById("stop")
         music.pause();
     });
 </script>
+
+<script>
+(() => {
+
+    const panel = document.getElementById("panel");
+    const originalPanel = window.openPanel;
+    const started = Date.now();
+
+    function load(key) {
+        try {
+            return JSON.parse(
+                localStorage.getItem(key) || "[]"
+            );
+        } catch {
+            return [];
+        }
+    }
+
+    function save(key, value) {
+        try {
+            localStorage.setItem(
+                key,
+                JSON.stringify(value)
+            );
+            return true;
+        } catch {
+            alert("Local storage is unavailable.");
+            return false;
+        }
+    }
+
+    let tasks = load("jarvis_tasks");
+    let reminders = load("jarvis_reminders");
+
+    let activePanel = "";
+
+    function element(tag, text, parent) {
+        const node = document.createElement(tag);
+        node.textContent = text;
+
+        if (parent) parent.appendChild(node);
+
+        return node;
+    }
+
+    function button(text, action, parent) {
+        const node = element("button", text, parent);
+        node.style.margin = "5px";
+        node.onclick = action;
+        return node;
+    }
+
+    function input(placeholder, parent, type = "text") {
+        const node = document.createElement("input");
+
+        node.type = type;
+        node.placeholder = placeholder;
+        node.style.width = "100%";
+        node.style.margin = "6px 0";
+
+        parent.appendChild(node);
+
+        return node;
+    }
+
+    function heading(text) {
+        panel.replaceChildren();
+        element("h3", text, panel);
+    }
+
+    function showMissions() {
+
+        activePanel = "mission";
+        heading("MISSION CONTROL");
+
+        const taskInput = input(
+            "Enter your new mission",
+            panel
+        );
+
+        button("ADD MISSION", () => {
+
+            const name = taskInput.value.trim();
+
+            if (!name) return;
+
+            tasks.push({
+                name: name,
+                done: false
+            });
+
+            save("jarvis_tasks", tasks);
+            showMissions();
+
+        }, panel);
+
+        tasks.forEach((task, index) => {
+
+            const row = element("div", "", panel);
+
+            row.style.cssText =
+                "padding:10px;margin:8px 0;" +
+                "border:1px solid #256078;" +
+                "border-radius:8px;";
+
+            element(
+                "div",
+                (task.done ? "✓ " : "◇ ") + task.name,
+                row
+            );
+
+            button(
+                task.done ? "REOPEN" : "COMPLETE",
+                () => {
+                    task.done = !task.done;
+                    save("jarvis_tasks", tasks);
+                    showMissions();
+                },
+                row
+            );
+
+            button("DELETE", () => {
+                tasks.splice(index, 1);
+                save("jarvis_tasks", tasks);
+                showMissions();
+            }, row);
+
+        });
+
+        button("OPEN REMINDERS", showReminders, panel);
+    }
+
+    function showReminders() {
+
+        activePanel = "reminders";
+        heading("REMINDER ENGINE");
+
+        const message = input(
+            "What should I remind you about?",
+            panel
+        );
+
+        const minutes = input(
+            "Remind me after how many minutes?",
+            panel,
+            "number"
+        );
+
+        minutes.min = "1";
+        minutes.step = "1";
+
+        button("SET REMINDER", () => {
+
+            const duration = Number(minutes.value);
+
+            if (
+                !message.value.trim() ||
+                !Number.isFinite(duration) ||
+                duration < 1
+            ) {
+                alert("Enter a message and valid minutes.");
+                return;
+            }
+
+            reminders.push({
+                message: message.value.trim(),
+                time: Date.now() + duration * 60000
+            });
+
+            save("jarvis_reminders", reminders);
+
+            showReminders();
+
+        }, panel);
+
+        reminders.forEach((reminder, index) => {
+
+            element(
+                "div",
+                reminder.message + " — " +
+                new Date(reminder.time).toLocaleString(),
+                panel
+            );
+
+            button("CANCEL", () => {
+                reminders.splice(index, 1);
+                save("jarvis_reminders", reminders);
+                showReminders();
+            }, panel);
+
+        });
+
+        element(
+            "p",
+            "Reminders require JARVIS to remain open.",
+            panel
+        );
+
+        button("BACK TO MISSIONS", showMissions, panel);
+    }
+
+    function showMemory() {
+
+        activePanel = "memory";
+        heading("ADVANCED MEMORY BANK");
+
+        const notes = load("jarvis_notes");
+
+        const noteInput = input(
+            "Enter something to remember",
+            panel
+        );
+
+        button("SAVE MEMORY", () => {
+
+            const value = noteInput.value.trim();
+
+            if (!value) return;
+
+            notes.push(value);
+
+            save("jarvis_notes", notes);
+            showMemory();
+
+        }, panel);
+
+        if (!notes.length) {
+            element("p", "No saved memories.", panel);
+        }
+
+        notes.forEach((note, index) => {
+
+            element("div", note, panel);
+
+            button("DELETE", () => {
+                notes.splice(index, 1);
+                save("jarvis_notes", notes);
+                showMemory();
+            }, panel);
+
+        });
+
+        button("CLEAR ALL MEMORIES", () => {
+
+            if (confirm("Delete all saved memories?")) {
+
+                save("jarvis_notes", []);
+                showMemory();
+
+            }
+
+        }, panel);
+    }
+
+    async function showAnalytics() {
+
+        activePanel = "analytics";
+        heading("ADVANCED SYSTEM ANALYTICS");
+
+        const completed = tasks.filter(
+            task => task.done
+        ).length;
+
+        const rate = tasks.length
+            ? Math.round(completed / tasks.length * 100)
+            : 0;
+
+        const elapsed = Math.floor(
+            (Date.now() - started) / 60000
+        );
+
+        let battery = "Unavailable";
+
+        if (navigator.getBattery) {
+            try {
+                const info = await navigator.getBattery();
+                battery =
+                    Math.round(info.level * 100) + "%";
+            } catch {}
+        }
+
+        if (activePanel !== "analytics") return;
+
+        element("p", "Battery: " + battery, panel);
+
+        element(
+            "p",
+            "Network: " +
+            (navigator.onLine ? "Online" : "Offline"),
+            panel
+        );
+
+        element(
+            "p",
+            "Session duration: " + elapsed + " minutes",
+            panel
+        );
+
+        element(
+            "p",
+            "Commands: " +
+            (typeof commands === "number" ? commands : 0),
+            panel
+        );
+
+        element("p", "Total missions: " + tasks.length, panel);
+
+        element("p", "Completed missions: " + completed, panel);
+
+        element("p", "Completion rate: " + rate + "%", panel);
+
+        element(
+            "p",
+            "Saved memories: " +
+            load("jarvis_notes").length,
+            panel
+        );
+
+        element(
+            "p",
+            "Active reminders: " + reminders.length,
+            panel
+        );
+
+        const progress = document.createElement("progress");
+
+        progress.max = 100;
+        progress.value = rate;
+        progress.style.width = "100%";
+
+        panel.appendChild(progress);
+
+        button("REFRESH ANALYTICS", showAnalytics, panel);
+    }
+
+    const alertBox = element("div", "", null);
+
+    alertBox.hidden = true;
+    alertBox.style.cssText =
+        "padding:15px;margin:10px 0;" +
+        "background:#123747;" +
+        "border:1px solid #51deff;" +
+        "border-radius:10px;";
+
+    panel.before(alertBox);
+
+    setInterval(() => {
+
+        const now = Date.now();
+
+        const due = reminders.filter(
+            reminder => reminder.time <= now
+        );
+
+        if (!due.length) return;
+
+        reminders = reminders.filter(
+            reminder => reminder.time > now
+        );
+
+        save("jarvis_reminders", reminders);
+
+        alertBox.hidden = false;
+
+        alertBox.textContent =
+            "JARVIS REMINDER: " +
+            due.map(item => item.message).join(" | ");
+
+        button("DISMISS", () => {
+            alertBox.hidden = true;
+        }, alertBox);
+
+        if (activePanel === "reminders") {
+            showReminders();
+        }
+
+    }, 1000);
+
+    window.openPanel = function(name) {
+
+        activePanel = name;
+
+        if (name === "mission") {
+            showMissions();
+        } else if (name === "memory") {
+            showMemory();
+        } else if (name === "analytics") {
+            showAnalytics();
+        } else if (typeof originalPanel === "function") {
+            originalPanel(name);
+        }
+    };
+
+})();
+</script>
+
 </body>
 </html>
