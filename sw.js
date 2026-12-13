@@ -1,5 +1,5 @@
 
-const VERSION = "2.0.0";
+const VERSION = "2.1.0";
 
 const PREFIX = "jarvis-fusion-offline-";
 
@@ -17,7 +17,8 @@ const FILES = [
     "./sentinel.js",
     "./voice.js",
     "./android.js",
-    "./ui.js"
+    "./ui.js",
+"./performance.js"
 ];
 
 const APP_URL = new URL(
