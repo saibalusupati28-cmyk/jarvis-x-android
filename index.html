@@ -454,7 +454,7 @@ function respond(message) {
         const speech =
             new SpeechSynthesisUtterance(message);
 
-        speech.lang = "en-IN";
+        speech.lang = document.getElementById("voice-language").value;
         speech.rate = 0.95;
 
         speech.onstart = () => setStatus("SPEAKING");
@@ -545,7 +545,7 @@ $("mic").onclick = () => {
     }
 
     recognition = new SpeechRecognition();
-    recognition.lang = "en-IN";
+    recognition.lang = document.getElementById("voice-language").value;
 
     recognition.onstart = () =>
         setStatus("LISTENING");
@@ -672,6 +672,105 @@ if ("serviceWorker" in navigator) {
         .then(() => console.log("JARVIS offline interface ready"))
         .catch(console.error);
 }
+</script>
+<script>
+const upgrades = document.createElement("section");
+
+upgrades.style.cssText = `
+    background: #081c29;
+    border: 1px solid #256078;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 15px 0;
+`;
+
+upgrades.innerHTML = `
+    <h3 style="color:#51deff">
+        VOICE CONFIGURATION
+    </h3>
+
+    <select id="voice-language"
+        style="width:100%;padding:12px;
+        background:#020910;color:#51deff;
+        border:1px solid #256078;
+        border-radius:8px;">
+
+        <option value="en-IN">English</option>
+        <option value="te-IN">Telugu</option>
+        <option value="hi-IN">Hindi</option>
+
+    </select>
+
+    <div id="music-controls" hidden>
+
+        <h3 style="color:#51deff">
+            MUSIC ENGINE
+        </h3>
+
+        <input type="file"
+            id="music-file"
+            accept="audio/*"
+            style="width:100%">
+
+        <audio id="background-music"
+            controls loop
+            style="width:100%;margin-top:12px">
+        </audio>
+
+    </div>
+`;
+
+document.getElementById("stop").before(upgrades);
+
+const music = document.getElementById(
+    "background-music"
+);
+
+let musicURL = null;
+
+document.getElementById("music-file")
+    .addEventListener("change", event => {
+
+        const file = event.target.files[0];
+
+        if (!file) return;
+
+        music.pause();
+
+        if (musicURL) {
+            URL.revokeObjectURL(musicURL);
+        }
+
+        musicURL = URL.createObjectURL(file);
+
+        music.src = musicURL;
+        music.volume = 0.2;
+    });
+
+const musicButton = document.querySelector(
+    '[onclick="openPanel(\'music\')"]'
+);
+
+if (musicButton) {
+    musicButton.onclick = () => {
+
+        const controls =
+            document.getElementById("music-controls");
+
+        controls.hidden = !controls.hidden;
+
+        if (!controls.hidden) {
+            controls.scrollIntoView({
+                behavior: "smooth"
+            });
+        }
+    };
+}
+
+document.getElementById("stop")
+    .addEventListener("click", () => {
+        music.pause();
+    });
 </script>
 </body>
 </html>
