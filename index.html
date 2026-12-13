@@ -2473,5 +2473,241 @@ Camera access requires your permission.
 <script src="android.js"></script>
 <script src="ui.js"></script>
 <script src="performance.js"></script>
+
+<script>
+(() => {
+
+    const get = id => document.getElementById(id);
+
+    let errors = 0;
+    let scanning = false;
+
+    window.addEventListener("error", () => {
+        errors++;
+    });
+
+    window.addEventListener("unhandledrejection", () => {
+        errors++;
+    });
+
+    const section = document.createElement("div");
+
+    section.style.cssText =
+        "background:#081c29;" +
+        "border:1px solid #256078;" +
+        "border-radius:12px;" +
+        "padding:15px;margin:15px 0;";
+
+    section.innerHTML = `
+
+        <h3 style="color:#51deff">
+            SYSTEM HEALTH CENTER
+        </h3>
+
+        <p id="health-status">
+            DIAGNOSTICS STANDBY
+        </p>
+
+        <progress id="health-progress"
+            max="100"
+            value="0"
+            style="width:100%;">
+        </progress>
+
+        <pre id="health-report"
+            style="white-space:pre-wrap;
+            overflow-wrap:anywhere;
+            text-align:left;
+            font-size:12px;
+            line-height:1.8;">
+            Run a system scan to begin.
+        </pre>
+
+        <button id="health-scan"
+            style="width:100%;">
+            RUN FULL SYSTEM SCAN
+        </button>
+    `;
+
+    const devicePanel =
+        get("android-status")?.closest("section");
+
+    if (devicePanel) {
+        devicePanel.appendChild(section);
+    } else {
+        get("stop").before(section);
+    }
+
+    async function runDiagnostics() {
+
+        if (scanning) return;
+
+        scanning = true;
+
+        get("health-scan").disabled = true;
+
+        get("health-status").textContent =
+            "SCANNING SYSTEM MODULES";
+
+        get("health-progress").value = 0;
+
+        const modules = [
+
+            ["AI Brain",
+                typeof window.askAI === "function"],
+
+            ["Ultimate Fusion Reactor",
+                !!document.querySelector(".reactor")],
+
+            ["Mission Control",
+                typeof window.openPanel === "function"],
+
+            ["Multilingual Voice",
+                !!get("voice-language")],
+
+            ["Music Engine",
+                !!get("background-music")],
+
+            ["Neural Engine 2.0",
+                !!get("ai-mode")],
+
+            ["Camera System",
+                !!get("vision-camera")],
+
+            ["AI Vision",
+                !!get("ai-vision-file")],
+
+            ["Document Intelligence",
+                !!get("ocr-file")],
+
+            ["Internet Research",
+                !!get("research-query")],
+
+            ["Sentinel",
+                !!get("sentinel-status")],
+
+            ["Voice Engine 3.0",
+                !!get("voice-model")],
+
+            ["Android Integration",
+                !!get("android-status")],
+
+            ["Performance Engine",
+                !!get("performance-mode")],
+
+            ["Navigation Interface",
+                !!get("jx-navigation")],
+
+            ["Offline Service Worker",
+                !!navigator.serviceWorker?.controller]
+
+        ];
+
+        let passed = 0;
+
+        const report = [];
+
+        modules.forEach(([name, available]) => {
+
+            if (available) passed++;
+
+            report.push(
+                (available ? "[FOUND] " : "[CHECK] ")
+                + name
+            );
+        });
+
+        get("health-progress").value = 50;
+
+        const files = [
+            "index.html",
+            "app.js",
+            "vision.js",
+            "document.js",
+            "sentinel.js",
+            "voice.js",
+            "android.js",
+            "ui.js",
+            "performance.js",
+            "sw.js",
+            "manifest.json"
+        ];
+
+        const missing = [];
+
+        if (navigator.onLine) {
+
+            for (const file of files) {
+
+                try {
+
+                    const response = await fetch(
+                        "./" + file +
+                        "?health=" + Date.now(),
+                        {
+                            cache: "no-store"
+                        }
+                    );
+
+                    if (!response.ok) {
+                        missing.push(file);
+                    }
+
+                } catch {
+                    missing.push(file);
+                }
+            }
+        }
+
+        const score = Math.round(
+            passed / modules.length * 100
+        );
+
+        get("health-progress").value = score;
+
+        get("health-status").textContent =
+            score === 100 && !missing.length && !errors
+                ? "BASIC SYSTEM CHECKS PASSED"
+                : "SYSTEM REVIEW REQUIRED";
+
+        get("health-report").textContent =
+
+            "MODULE DETECTION: " + score + "%\n\n" +
+
+            report.join("\n") +
+
+            "\n\nDetected modules: " +
+            passed + "/" + modules.length +
+
+            "\nObserved runtime errors: " +
+            errors +
+
+            "\nSecure connection: " +
+            (window.isSecureContext ? "YES" : "NO") +
+
+            "\nNetwork: " +
+            (navigator.onLine ? "ONLINE" : "OFFLINE") +
+
+            "\n\nFILE CHECK\n" +
+
+            (!navigator.onLine
+                ? "Skipped while offline."
+                : missing.length
+                    ? missing.join("\n")
+                    : "All checked files reachable.") +
+
+            "\n\nModule detection does not guarantee " +
+            "that every feature works correctly.";
+
+        scanning = false;
+
+        get("health-scan").disabled = false;
+    }
+
+    get("health-scan").onclick = runDiagnostics;
+
+})();
+</script>
+
 </body>
 </html>
